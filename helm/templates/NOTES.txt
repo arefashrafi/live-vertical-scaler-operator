@@ -1,0 +1,4 @@
+live-vertical-scaler-operator deployed!
+
+To check the operator logs:
+  kubectl logs -f deployment/{{ include "lvs.fullname" . }} -n {{ .Release.Namespace }}
