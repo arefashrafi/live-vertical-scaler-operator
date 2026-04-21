@@ -14,7 +14,7 @@ async def main():
     print(env)
     if env == "local":
         config.load_kube_config()
-    elif env == "cluster":
+    else:
         config.load_incluster_config()
 
     configuration = client.Configuration.get_default_copy()
