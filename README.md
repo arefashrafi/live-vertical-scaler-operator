@@ -1,0 +1,1 @@
+# live-vertical-scaler-operator
