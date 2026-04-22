@@ -4,7 +4,7 @@ NAMESPACE   ?= default
 RELEASE     ?= live-vertical-scaler-operator
 CA_CERT_PATH ?= /etc/pki/tls/certs/ca-bundle.crt
 
-.PHONY: build push deploy undeploy template lint run run-podman
+.PHONY: build push deploy undeploy template lint run run-podman kind-load
 
 build:
 	podman build -v $(CA_CERT_PATH):/tmp/host-ca-bundle.crt:ro -t $(IMAGE_NAME):$(IMAGE_TAG) .
@@ -32,3 +32,8 @@ run:
 
 run-podman:
 	podman run --rm -it $(IMAGE_NAME):$(IMAGE_TAG)
+
+kind-load:
+	podman save $(IMAGE_NAME):$(IMAGE_TAG) -o /tmp/$(IMAGE_NAME).tar
+	kind load image-archive /tmp/$(IMAGE_NAME).tar
+	rm -f /tmp/$(IMAGE_NAME).tar

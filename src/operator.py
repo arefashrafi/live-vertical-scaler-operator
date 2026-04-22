@@ -24,46 +24,46 @@ def _watch_pods(v1: client.CoreV1Api, namespace: str, loop: asyncio.AbstractEven
     w = watch.Watch()
     for event in w.stream(v1.list_namespaced_pod, namespace):
         pod: V1Pod = event["object"]  # type: ignore
-        if event["type"] in ["ADDED", "MODIFIED"] and should_scale(pod):  # type: ignore
+        if event["type"] in ["ADDED", "MODIFIED"] and _should_scale(pod):  # type: ignore
             logger.info(f"{pod.metadata.name}: running scaling command")
-            asyncio.run_coroutine_threadsafe(apply_boost(v1=v1, pod=pod), loop)
+            asyncio.run_coroutine_threadsafe(_apply_boost(v1=v1, pod=pod), loop)
 
 
-async def apply_boost(v1: client.CoreV1Api, pod: V1Pod):
+async def _apply_boost(v1: client.CoreV1Api, pod: V1Pod):
     logger.info(f"{pod.metadata.name}: applying boost")
     before = pod.spec.containers[0].resources
-    v1.patch_namespaced_pod(
+    v1.patch_namespaced_pod_resize(
         name=pod.metadata.name,
         namespace=pod.metadata.namespace,
         body={
             "metadata": {"annotations": {ANNOTATION_BOOST_STATE: "active"}},
-            # "spec": {
-            #     "containers": [
-            #         {
-            #             "resources": {
-            #                 "limits": {"cpu": "0"},
-            #             },
-            #         }
-            #     ]
-            # },
+            "spec": {
+                "containers": [
+                    {
+                        "resources": {
+                            "limits": {"cpu": "0"},
+                        },
+                    }
+                ]
+            },
         },
     )
 
     await asyncio.sleep(BOOST_DURATION)
 
-    v1.patch_namespaced_pod(
+    v1.patch_namespaced_pod_resize(
         name=pod.metadata.name,
         namespace=pod.metadata.namespace,
         body={
             "metadata": {"annotations": {ANNOTATION_BOOST_STATE: "completed"}},
-            #           "spec": {"containers": [{"resources": before}]},
+            "spec": {"containers": [{"resources": before}]},
         },
     )
 
     logger.info(f"{pod.metadata.name}: completed scaling action")
 
 
-def should_scale(pod: V1Pod):
+def _should_scale(pod: V1Pod):
     pod_status = pod.status.phase
     pod_name = pod.metadata.name
     annotations = pod.metadata.annotations
